@@ -1,4 +1,51 @@
 package com.incubyte.eventbooking.entity;
 
+import jakarta.persistence.*;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+
+@Entity
+@Table(name = "events")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class Event {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false, unique = true, length = 64)
+    private String eventCode;
+
+    @Column(nullable = false, length = 200)
+    private String name;
+
+    @Column(nullable = false)
+    private String venue;
+
+    @Column(nullable = false, length = 100)
+    private String category;
+
+    @Column(nullable = false)
+    private LocalDateTime startsAt;
+
+    @Column(nullable = false, precision = 12, scale = 2)
+    private BigDecimal ticketPrice;
+
+    @Column(nullable = false)
+    private int availableSeats;
+
+    public Event(String eventCode, String name, String venue, String category,
+                 LocalDateTime startsAt, BigDecimal ticketPrice, int availableSeats) {
+        this.eventCode = eventCode;
+        this.name = name;
+        this.venue = venue;
+        this.category = category;
+        this.startsAt = startsAt;
+        this.ticketPrice = ticketPrice;
+        this.availableSeats = availableSeats;
+    }
 }
