@@ -1,0 +1,20 @@
+spring:
+  application:
+    name: event-ticket-booking
+  datasource:
+    url: jdbc:mysql://localhost:3306/event_booking
+    username: ${DB_USERNAME:event_booking_app}
+    password: ${DB_PASSWORD:}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+---
+spring:
+  config:
+    activate:
+      on-profile: local
+    import: optional:file:./backend/application-local.properties
