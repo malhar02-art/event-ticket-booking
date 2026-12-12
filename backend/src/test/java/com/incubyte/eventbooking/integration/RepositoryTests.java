@@ -1,7 +1,9 @@
 package com.incubyte.eventbooking.integration;
 
+import com.incubyte.eventbooking.entity.Booking;
 import com.incubyte.eventbooking.entity.Event;
 import com.incubyte.eventbooking.entity.User;
+import com.incubyte.eventbooking.repository.BookingRepository;
 import com.incubyte.eventbooking.repository.EventRepository;
 import com.incubyte.eventbooking.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -83,5 +85,40 @@ class RepositoryTests {
         Event locked = events.findByIdForUpdate(id).orElseThrow();
         assertThat(em.getLockMode(locked)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
         assertThat(events.findByIdForUpdate(-1L)).isEmpty();
+    }
+
+    @Autowired
+    private BookingRepository bookings;
+
+    private User newUser() {
+        return users.save(new User("Sam", UUID.randomUUID() + "@example.org", "test-hash"));
+    }
+
+    @Test
+    void returnsOnlyTheOwnersBookingsNewestFirst() {
+        User owner = newUser();
+        User other = newUser();
+        Event event = newEvent("Concert", LocalDateTime.now().plusDays(2));
+        Booking first = bookings.save(new Booking(owner, event, 1));
+        bookings.save(new Booking(other, event, 2));
+        Booking latest = bookings.save(new Booking(owner, event, 3));
+        em.flush();
+        em.clear();
+
+        assertThat(bookings.findByUserIdOrderByBookedAtDescIdDesc(owner.getId()))
+                .extracting(Booking::getId).containsExactly(latest.getId(), first.getId());
+    }
+
+    @Test
+    void locksABookingForCancellationOnlyForItsOwner() {
+        User owner = newUser();
+        User other = newUser();
+        Event event = newEvent("Concert", LocalDateTime.now().plusDays(2));
+        Long id = bookings.saveAndFlush(new Booking(owner, event, 1)).getId();
+        em.clear();
+
+        assertThat(bookings.findForUpdateByIdAndUserId(id, other.getId())).isEmpty();
+        Booking locked = bookings.findForUpdateByIdAndUserId(id, owner.getId()).orElseThrow();
+        assertThat(em.getLockMode(locked)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
     }
 }
