@@ -1,14 +1,19 @@
 package com.incubyte.eventbooking.integration;
 
+import com.incubyte.eventbooking.entity.Event;
 import com.incubyte.eventbooking.entity.User;
+import com.incubyte.eventbooking.repository.EventRepository;
 import com.incubyte.eventbooking.repository.UserRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -34,5 +39,49 @@ class RepositoryTests {
 
         assertThat(users.existsByEmail(email.toUpperCase(java.util.Locale.ROOT))).isTrue();
         assertThat(users.findByEmail(email)).map(User::getId).contains(user.getId());
+    }
+
+    @Autowired
+    private EventRepository events;
+
+    private Event newEvent(String category, LocalDateTime start) {
+        return events.save(new Event(UUID.randomUUID().toString(), "Jazz", "Hall", category,
+                start, new BigDecimal("12.50"), 10));
+    }
+
+    @Test
+    void checksCodesWithoutRejectingAnUnchangedCodeOnUpdate() {
+        Event event = newEvent("Concert", LocalDateTime.now().plusDays(2));
+        String code = event.getEventCode();
+        assertThat(events.existsByEventCode(code)).isTrue();
+        assertThat(events.existsByEventCodeAndIdNot(code, event.getId())).isFalse();
+        assertThat(events.existsByEventCodeAndIdNot(code, -1L)).isTrue();
+    }
+
+    @Test
+    void filtersFutureEventsByCategoryAndStartTime() {
+        String category = UUID.randomUUID().toString();
+        LocalDateTime now = LocalDateTime.now();
+        newEvent(category, now.minusDays(1));
+        Event upcoming = newEvent(category, now.plusDays(1));
+        newEvent("Other", now.plusDays(1));
+        em.flush();
+        em.clear();
+
+        assertThat(events.findAll((org.springframework.data.jpa.domain.Specification<Event>) (root, query, cb) -> cb.and(
+                cb.equal(root.get("category"), category),
+                cb.greaterThan(root.get("startsAt"), now))))
+                .extracting(Event::getId).containsExactly(upcoming.getId());
+    }
+
+    @Test
+    void locksTheEventForSeatChanges() {
+        Long id = newEvent("Concert", LocalDateTime.now().plusDays(1)).getId();
+        em.flush();
+        em.clear();
+
+        Event locked = events.findByIdForUpdate(id).orElseThrow();
+        assertThat(em.getLockMode(locked)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
+        assertThat(events.findByIdForUpdate(-1L)).isEmpty();
     }
 }
