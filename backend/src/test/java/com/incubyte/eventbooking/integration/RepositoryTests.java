@@ -12,10 +12,12 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -26,6 +28,12 @@ import static org.assertj.core.api.Assertions.assertThat;
 class RepositoryTests {
     @Autowired
     private UserRepository users;
+
+    @Autowired
+    private BookingRepository bookings;
+
+    @Autowired
+    private EventRepository events;
 
     @Autowired
     private EntityManager em;
@@ -39,12 +47,9 @@ class RepositoryTests {
         User user = users.saveAndFlush(new User("Sam", email, "test-hash"));
         em.clear();
 
-        assertThat(users.existsByEmail(email.toUpperCase(java.util.Locale.ROOT))).isTrue();
+        assertThat(users.existsByEmail(email.toUpperCase(Locale.ROOT))).isTrue();
         assertThat(users.findByEmail(email)).map(User::getId).contains(user.getId());
     }
-
-    @Autowired
-    private EventRepository events;
 
     private Event newEvent(String category, LocalDateTime start) {
         return events.save(new Event(UUID.randomUUID().toString(), "Jazz", "Hall", category,
@@ -70,9 +75,10 @@ class RepositoryTests {
         em.flush();
         em.clear();
 
-        assertThat(events.findAll((org.springframework.data.jpa.domain.Specification<Event>) (root, query, cb) -> cb.and(
+        Specification<Event> upcomingInCategory = (root, query, cb) -> cb.and(
                 cb.equal(root.get("category"), category),
-                cb.greaterThan(root.get("startsAt"), now))))
+                cb.greaterThan(root.get("startsAt"), now));
+        assertThat(events.findAll(upcomingInCategory))
                 .extracting(Event::getId).containsExactly(upcoming.getId());
     }
 
@@ -86,9 +92,6 @@ class RepositoryTests {
         assertThat(em.getLockMode(locked)).isEqualTo(LockModeType.PESSIMISTIC_WRITE);
         assertThat(events.findByIdForUpdate(-1L)).isEmpty();
     }
-
-    @Autowired
-    private BookingRepository bookings;
 
     private User newUser() {
         return users.save(new User("Sam", UUID.randomUUID() + "@example.org", "test-hash"));
