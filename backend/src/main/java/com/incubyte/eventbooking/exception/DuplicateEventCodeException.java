@@ -1,4 +1,10 @@
 package com.incubyte.eventbooking.exception;
 
-public class DuplicateEventCodeException extends RuntimeException {
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+
+public class DuplicateEventCodeException extends ResponseStatusException {
+    public DuplicateEventCodeException() {
+        super(HttpStatus.CONFLICT, "Event code already exists");
+    }
 }
