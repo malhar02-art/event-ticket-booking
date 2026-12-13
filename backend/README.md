@@ -79,3 +79,15 @@ Name and venue use literal substring matching. Category uses an exact match. All
 Invalid input returns 400. Missing authentication returns 401 and insufficient privileges return 403. Unknown event IDs return 404. Duplicate event codes and attempts to delete events with booking history return 409.
 
 Run the event tests from the backend directory with `.\mvnw.cmd "-Dspring.profiles.active=local" "-Dtest=EventIntegrationTests" test`.
+
+## Ticket bookings
+
+Send the bearer token with every request. The token identifies the account.
+
+| Request | Success |
+| --- | --- |
+| POST /api/events/{id}/book with `{"tickets":2}` | 201 with the confirmed booking and total price |
+| GET /api/bookings/me | 200 with personal booking history, newest first |
+| POST /api/bookings/{id}/cancel | 200 with the cancelled booking |
+
+The ticket count must be a positive integer within the available inventory. The service locks the event row while reserving seats and records the total at purchase time. A later price change leaves that total intact. Only the owner may cancel, once, before the event starts. Cancellation restores the original ticket count. A missing booking or a booking owned by another account returns 404.
