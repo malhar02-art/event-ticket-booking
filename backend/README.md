@@ -57,12 +57,12 @@ Send JSON with `Content-Type: application/json`.
 | Request | Body | Success |
 | --- | --- | --- |
 | POST /api/auth/register | name, email, password | 201 with email and USER role |
-| POST /api/auth/login | email, password | 200 with a token field |
+| POST /api/auth/login | email, password, optional portal (USER or ADMIN) | 200 with a token field |
 | GET /api/auth/me | None | 200 with the authenticated email and current role |
 
 Passwords require at least eight characters and must fit within 72 UTF-8 bytes. Public registration always creates a USER. Admin privileges must be assigned separately by a trusted database administrator.
 
-Send `Authorization: Bearer <token>` on protected requests. Tokens expire after one hour. The application reads the account role from MySQL on each authenticated request. Event creation, edits, deletion and seat additions require ADMIN. Booking and cancellation require authentication. Ownership checks belong in the booking service.
+Send `Authorization: Bearer <token>` on protected requests. Tokens expire after one hour. The portal selects the intended sign-in experience. A mismatch returns 403 and never changes account permissions. The application reads the account role from MySQL on each authenticated request. Both roles can browse and search. Event creation, edits, deletion and seat additions require ADMIN. Booking, personal history and cancellation require USER. Only the booking owner can cancel.
 
 For local development the application generates a signing key on startup. Restarting invalidates previously issued tokens. For persistent sessions across restarts or multiple instances, supply the same `JWT_SECRET` environment variable to each instance using a Base64-encoded random key of at least 32 bytes. Keep the secret out of source control.
 

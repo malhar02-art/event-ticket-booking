@@ -26,11 +26,13 @@ Register an account. A fresh database has no events. To create the first event, 
 UPDATE event_booking.users SET role = 'ADMIN' WHERE email = 'your-test-account@example.com';
 ```
 
-Reload the page and select **Manage events → New event**. Choose a future start time. The form converts local time to UTC. Prices are displayed in INR. Name and venue accept partial matches. Date filters use inclusive UTC days. A regular user can book tickets under **Events** and cancel eligible tickets under **My bookings**.
+Sign out, select **Admin** and sign in with the promoted account. Select **Manage events → New event** and choose a future start time. The form converts local time to UTC. Prices are displayed in INR.
+
+In a separate private browser window, select **User** and sign in with a different regular account. Both accounts share the same event list. Return to the **Events** tab to refresh it. Name and venue accept partial matches. Date filters use inclusive UTC days. A regular user can book tickets under **Events** and cancel eligible tickets under **My bookings**. Admins manage inventory and cannot book tickets.
 
 ## Frontend test report
 
-On December 13, 2026, all nine Vitest and React Testing Library tests passed, and the production build succeeded. Run `npm test` and `npm run build` in `frontend`. These tests use simulated API responses for authentication, filters, availability, purchases, cancellations, session expiry and event administration.
+All 12 Vitest and React Testing Library tests passed. Run `npm test` and `npm run build` in `frontend`. These tests use simulated API responses for role-specific authentication, filters, tab refresh, availability, purchases, cancellations, session expiry and event administration.
 
 Browser checks used Spring Boot and MySQL with temporary records. Two tickets reduced availability from 128 to 126. Cancellation restored 128 seats, and adding 25 seats raised the count to 153. The screenshots show the temporary events before cleanup.
 
@@ -46,7 +48,7 @@ The commits marked red contain tests that fail before the feature exists. The fo
 
 ## Backend test report
 
-The December 13, 2026 run against local MySQL passed all 40 tests with no failures, errors or skips. The suite covers the schema and entities (6), repositories (6), authentication and authorization (4), events (10), booking endpoints (6), concurrent booking (1), error handling (5) and OpenAPI documentation (2). The concurrency test starts two transactions for a single remaining seat and verifies that only one booking succeeds.
+The December 13, 2026 run against local MySQL passed all 41 tests with no failures, errors or skips. The suite covers the schema and entities (6), repositories (6), authentication and authorization (4), the two-account event lifecycle (1), events (10), booking endpoints (6), concurrent booking (1), error handling (5) and OpenAPI documentation (2). The concurrency test starts two transactions for a single remaining seat and verifies that only one booking succeeds.
 
 To reproduce the run after [local setup](backend/README.md), run `.\mvnw.cmd "-Dspring.profiles.active=local" test` from the backend directory. Maven writes the reports to `backend/target/surefire-reports/`.
 
