@@ -1,5 +1,5 @@
 import { expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import App from './App'
 
@@ -13,6 +13,7 @@ function server(routes = {}) {
     const key = init.method + ' ' + url
     calls.push({ key, ...init })
     const data = routes[key] ?? ({ 'GET /api/auth/me': user, 'GET /api/events': [] })[key]
+    if (data === 204) return new Response(null, { status: 204 })
     if (data === undefined) throw Error('Unexpected request: ' + key)
     return Response.json(data, { status: data.statusCode || 200 })
   })
@@ -105,4 +106,54 @@ it('hides cancellation for past bookings and signs out on expired sessions', asy
   await fill('Search events', 'Expired')
   await click('Search')
   await screen.findByText(/session expired/i)
+})
+
+function admin(routes) {
+  return signedIn({ 'GET /api/auth/me': { ...user, role: 'ADMIN' }, ...routes })
+}
+
+it('creates and edits an event using UTC and numeric inventory', async () => {
+  const calls = admin({ 'POST /api/events': event, 'PUT /api/events/7': event })
+  await click('Manage events')
+  await click('New event')
+  const fields = { 'Event code':'JAZZ', 'Event name':'Jazz Night', Venue:'City Hall', Category:'Music',
+    'Local start':'2099-09-02T15:30', 'Ticket price':'250', 'Available seats':'3' }
+  for (const [label, value] of Object.entries(fields)) {
+    if (label === 'Local start') fireEvent.change(screen.getByLabelText(label), { target: { value } })
+    else await fill(label, value)
+  }
+  await click('Create event')
+  await screen.findByText('Event created')
+  const data = JSON.parse(calls.find(c => c.key === 'POST /api/events').body)
+  expect(data.ticketPrice).toBe(250)
+  expect(data.startsAt).toBe(new Date(fields['Local start']).toISOString().slice(0,19))
+  await click('Edit')
+  await fill('Event name', ' Live')
+  await click('Save changes')
+  await screen.findByText('Event updated')
+  expect(JSON.parse(calls.find(c => c.key === 'PUT /api/events/7').body)).toEqual({
+    ...event, id: undefined, name: 'Jazz Night Live'
+  })
+})
+
+it('adds seats and reports protected booking history on delete', async () => {
+  const calls = admin({ 'POST /api/events/7/add-seats': event,
+    'DELETE /api/events/7': { statusCode: 409, detail: 'Cannot delete an event with bookings' } })
+  await click('Manage events')
+  await click('Add seats')
+  await fill('Seats to add', '8')
+  await click('Confirm addition')
+  await screen.findByText('Seats added')
+  expect(JSON.parse(calls.find(c => c.key.endsWith('/add-seats')).body)).toEqual({ seats: 8 })
+  await click('Delete')
+  await click('Delete event')
+  expect(await screen.findByRole('alert')).toHaveTextContent('Cannot delete an event with bookings')
+})
+
+it('confirms successful deletion', async () => {
+  admin({ 'DELETE /api/events/7': 204 })
+  await click('Manage events')
+  await click('Delete')
+  await click('Delete event')
+  await screen.findByText('Event deleted')
 })
