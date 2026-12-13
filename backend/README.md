@@ -40,3 +40,42 @@ Send `Authorization: Bearer <token>` on protected requests. Tokens expire after 
 For local development the application generates a signing key on startup. Restarting invalidates previously issued tokens. For persistent sessions across restarts or multiple instances, supply the same `JWT_SECRET` environment variable to each instance using a Base64-encoded random key of at least 32 bytes. Keep the secret out of source control.
 
 Run `.\mvnw.cmd "-Dspring.profiles.active=local" "-Dtest=AuthIntegrationTests" test` to test registration, login and route permissions against local MySQL. Test transactions roll back after each test.
+
+## Event management
+
+All routes require a bearer token. Public registration creates a USER. Use an ADMIN account for changes.
+
+| Method and path | Access | Result |
+| --- | --- | --- |
+| GET /api/events | Signed in | Upcoming events ordered by start time and ID |
+| GET /api/events/search | Signed in | Upcoming events matching every supplied filter |
+| POST /api/events | ADMIN | 201 with the new event and generated ID |
+| PUT /api/events/{id} | ADMIN | 200 with the updated event |
+| POST /api/events/{id}/add-seats | ADMIN | 200 with the increased seat count |
+| DELETE /api/events/{id} | ADMIN | 204 on deletion |
+
+Use this JSON shape for POST and PUT. The start time is UTC, written without an offset. PUT replaces all editable fields, including the available seat count. To increase inventory relative to its current value, use the add-seats endpoint with `{"seats":50}`.
+
+```json
+{
+  "eventCode": "JAZZ-2030",
+  "name": "Jazz Night",
+  "venue": "City Hall",
+  "category": "Music",
+  "startsAt": "2030-06-01T18:30:00",
+  "ticketPrice": 12.50,
+  "availableSeats": 100
+}
+```
+
+Example search request
+
+```http
+GET /api/events/search?name=jazz&venue=hall&category=music&from=2030-06-01&to=2030-06-30&minPrice=0&maxPrice=25
+```
+
+Name and venue use literal substring matching. Category uses an exact match. All three ignore case. Dates are inclusive UTC calendar days and price bounds are inclusive. Sold-out events stay visible until their start time.
+
+Invalid input returns 400. Missing authentication returns 401 and insufficient privileges return 403. Unknown event IDs return 404. Duplicate event codes and attempts to delete events with booking history return 409.
+
+Run the event tests from the backend directory with `.\mvnw.cmd "-Dspring.profiles.active=local" "-Dtest=EventIntegrationTests" test`.
