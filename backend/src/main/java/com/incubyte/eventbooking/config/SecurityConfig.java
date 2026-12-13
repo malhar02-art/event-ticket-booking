@@ -1,6 +1,7 @@
 package com.incubyte.eventbooking.config;
 
 import com.incubyte.eventbooking.security.AccountJwtConverter;
+import com.incubyte.eventbooking.security.SecurityProblemHandler;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -27,7 +28,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, AccountJwtConverter accounts) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, AccountJwtConverter accounts, SecurityProblemHandler errors) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -37,7 +38,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/events/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/events/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accounts)))
+                .exceptionHandling(handler -> handler.authenticationEntryPoint(errors).accessDeniedHandler(errors))
+                .oauth2ResourceServer(server -> server.authenticationEntryPoint(errors).accessDeniedHandler(errors)
+                        .jwt(jwt -> jwt.jwtAuthenticationConverter(accounts)))
                 .build();
     }
 }
