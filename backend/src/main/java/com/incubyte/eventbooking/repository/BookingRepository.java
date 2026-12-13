@@ -15,4 +15,6 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     Optional<Booking> findForUpdateByIdAndUserId(Long id, Long userId);
+
+    boolean existsByEventId(Long eventId);
 }

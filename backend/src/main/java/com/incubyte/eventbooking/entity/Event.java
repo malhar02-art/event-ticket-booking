@@ -40,6 +40,15 @@ public class Event {
 
     public Event(String eventCode, String name, String venue, String category,
                  LocalDateTime startsAt, BigDecimal ticketPrice, int availableSeats) {
+        update(eventCode, name, venue, category, startsAt, ticketPrice, availableSeats);
+    }
+
+    public void addSeats(int seats) {
+        availableSeats = Math.addExact(availableSeats, seats);
+    }
+
+    public void update(String eventCode, String name, String venue, String category,
+                       LocalDateTime startsAt, BigDecimal ticketPrice, int availableSeats) {
         this.eventCode = eventCode;
         this.name = name;
         this.venue = venue;

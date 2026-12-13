@@ -1,4 +1,7 @@
 package com.incubyte.eventbooking.dto.request;
 
-public class AddSeatsRequest {
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+
+public record AddSeatsRequest(@NotNull @Positive Integer seats) {
 }
