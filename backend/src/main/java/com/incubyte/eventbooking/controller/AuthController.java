@@ -12,7 +12,7 @@ import com.incubyte.eventbooking.dto.request.RegisterRequest;
 import com.incubyte.eventbooking.dto.response.AuthResponse;
 import com.incubyte.eventbooking.service.AuthService;
 import jakarta.validation.Valid;
-import java.util.Map;
+import com.incubyte.eventbooking.dto.response.LoginResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
@@ -35,7 +35,7 @@ public class AuthController {
     @Operation(summary = "Log in and receive a one-hour JWT")
     @ApiErrors({BAD_REQUEST, UNAUTHORIZED})
     @PostMapping("/login")
-    public Map<String, String> login(@Valid @RequestBody LoginRequest request) {
+    public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return auth.login(request);
     }
 
