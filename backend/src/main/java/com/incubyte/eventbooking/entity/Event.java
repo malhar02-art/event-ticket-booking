@@ -1,5 +1,6 @@
 package com.incubyte.eventbooking.entity;
 
+import com.incubyte.eventbooking.exception.InvalidBookingException;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -41,6 +42,13 @@ public class Event {
     public Event(String eventCode, String name, String venue, String category,
                  LocalDateTime startsAt, BigDecimal ticketPrice, int availableSeats) {
         update(eventCode, name, venue, category, startsAt, ticketPrice, availableSeats);
+    }
+
+    public void reserve(int tickets) {
+        if (tickets < 1 || tickets > availableSeats) {
+            throw new InvalidBookingException("Ticket count must be positive and within available seats");
+        }
+        availableSeats -= tickets;
     }
 
     public void addSeats(int seats) {

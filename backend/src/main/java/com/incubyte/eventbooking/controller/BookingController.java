@@ -1,4 +1,25 @@
 package com.incubyte.eventbooking.controller;
 
+import com.incubyte.eventbooking.dto.request.BookingRequest;
+import com.incubyte.eventbooking.dto.response.BookingResponse;
+import com.incubyte.eventbooking.service.BookingService;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+
+import java.security.Principal;
+
+@RestController
+@RequestMapping("/api")
+@RequiredArgsConstructor
 public class BookingController {
+    private final BookingService service;
+
+    @PostMapping("/events/{id}/book")
+    @ResponseStatus(HttpStatus.CREATED)
+    public BookingResponse book(@PathVariable Long id, @Valid @RequestBody BookingRequest request,
+                                Principal principal) {
+        return service.book(principal.getName(), id, request.tickets());
+    }
 }
