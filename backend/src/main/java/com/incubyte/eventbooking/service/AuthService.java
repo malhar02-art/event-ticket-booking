@@ -36,6 +36,11 @@ public class AuthService {
         try {
             var credentials = UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password());
             var authenticated = provider.authenticate(credentials);
+            if (request.portal() != null && authenticated.getAuthorities().stream()
+                    .noneMatch(role -> role.getAuthority().equals("ROLE_" + request.portal().name()))) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+                        "This account does not match the selected sign-in. Switch to the other role.");
+            }
             return new LoginResponse(jwt.issue(authenticated.getName()));
         } catch (AuthenticationException invalid) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");

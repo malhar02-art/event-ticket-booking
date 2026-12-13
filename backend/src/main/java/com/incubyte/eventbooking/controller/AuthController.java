@@ -32,7 +32,7 @@ public class AuthController {
     }
 
     @Operation(summary = "Log in and receive a one-hour JWT")
-    @ApiErrors({BAD_REQUEST, UNAUTHORIZED})
+    @ApiErrors({BAD_REQUEST, UNAUTHORIZED, FORBIDDEN})
     @PostMapping("/login")
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         return auth.login(request);

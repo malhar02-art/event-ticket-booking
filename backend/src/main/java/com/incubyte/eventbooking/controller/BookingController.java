@@ -26,7 +26,7 @@ public class BookingController {
 
     @Operation(summary = "Book tickets at the current price")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiErrors({BAD_REQUEST, UNAUTHORIZED, NOT_FOUND})
+    @ApiErrors({BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND})
     @PostMapping("/events/{id}/book")
     @ResponseStatus(HttpStatus.CREATED)
     public BookingResponse book(@PathVariable Long id, @Valid @RequestBody BookingRequest request,
@@ -36,7 +36,7 @@ public class BookingController {
 
     @Operation(summary = "List my bookings, newest first")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiErrors({UNAUTHORIZED})
+    @ApiErrors({UNAUTHORIZED, FORBIDDEN})
     @GetMapping("/bookings/me")
     public List<BookingResponse> history(Principal principal) {
         return service.history(principal.getName());
@@ -44,7 +44,7 @@ public class BookingController {
 
     @Operation(summary = "Cancel my booking before the event starts")
     @SecurityRequirement(name = "bearerAuth")
-    @ApiErrors({BAD_REQUEST, UNAUTHORIZED, NOT_FOUND})
+    @ApiErrors({BAD_REQUEST, UNAUTHORIZED, FORBIDDEN, NOT_FOUND})
     @PostMapping("/bookings/{id}/cancel")
     public BookingResponse cancel(@PathVariable Long id, Principal principal) {
         return service.cancel(principal.getName(), id);
