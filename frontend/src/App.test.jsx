@@ -272,3 +272,12 @@ it('refuses a user session on the admin sign-in screen', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent(/user sign-in/i)
   expect(sessionStorage.getItem('token')).toBeNull()
 })
+
+it('loads newly published events when the user returns to the tab', async () => {
+  const events = []
+  signedIn({ 'GET /api/events': events })
+  await screen.findByText('No upcoming events')
+  events.push(event)
+  fireEvent.focus(window)
+  await screen.findByText('Jazz Night')
+})
