@@ -97,4 +97,45 @@ class BookingIntegrationTests {
         book(event.getId(), "1").andExpect(status().isBadRequest());
         assertThat(event.getAvailableSeats()).isZero();
     }
+
+    @Test
+    void historyIncludesOnlyMyBookingsWithOriginalPrices() throws Exception {
+        bookings.save(new Booking(newUser(), event, 1));
+        book(event.getId(), "2").andExpect(status().isCreated());
+        event.update(event.getEventCode(), "Jazz", "Hall", "Music", event.getStartsAt(),
+                new BigDecimal("99.00"), 1);
+        em.flush();
+        em.clear();
+        mvc.perform(get("/api/bookings/me").header("Authorization", bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].totalPrice").value(20.50))
+                .andExpect(jsonPath("$[0].eventName").value("Jazz"));
+    }
+
+    @Test
+    void onlyOwnerCanCancelAndSeatsAreRestoredOnce() throws Exception {
+        book(event.getId(), "2").andExpect(status().isCreated());
+        Booking booking = bookings.findByUserIdOrderByBookedAtDescIdDesc(owner.getId()).get(0);
+        String url = "/api/bookings/" + booking.getId() + "/cancel";
+        String other = "Bearer " + jwt.issue(newUser().getEmail());
+        mvc.perform(post(url).header("Authorization", other)).andExpect(status().isNotFound());
+        assertThat(event.getAvailableSeats()).isOne();
+        mvc.perform(post(url).header("Authorization", bearer))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.status").value("CANCELLED"));
+        mvc.perform(post(url).header("Authorization", bearer)).andExpect(status().isBadRequest());
+        em.flush();
+        em.clear();
+        assertThat(events.findById(event.getId()).orElseThrow().getAvailableSeats()).isEqualTo(3);
+        mvc.perform(get("/api/bookings/me").header("Authorization", bearer))
+                .andExpect(jsonPath("$[0].status").value("CANCELLED"));
+    }
+
+    @Test
+    void refusesCancellationAfterStart() throws Exception {
+        Event past = newEvent(-1);
+        Booking booking = bookings.save(new Booking(owner, past, 1));
+        mvc.perform(post("/api/bookings/{id}/cancel", booking.getId()).header("Authorization", bearer))
+                .andExpect(status().isBadRequest());
+        assertThat(past.getAvailableSeats()).isEqualTo(3);
+    }
 }
