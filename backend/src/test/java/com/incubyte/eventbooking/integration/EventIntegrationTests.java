@@ -1,6 +1,9 @@
 package com.incubyte.eventbooking.integration;
 
+import com.incubyte.eventbooking.entity.Booking;
 import com.incubyte.eventbooking.entity.Event;
+import com.incubyte.eventbooking.entity.User;
+import jakarta.persistence.EntityManager;
 import com.incubyte.eventbooking.repository.EventRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -115,5 +118,59 @@ class EventIntegrationTests {
                 .andExpect(status().isBadRequest());
         mvc.perform(get("/api/events/search").with(user("sam")).param("from", "2030-02-01").param("to", "2030-01-01"))
                 .andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void editsFieldsRetainsOwnCodeAndRejectsAnotherEventsCode() throws Exception {
+        Long id = seed(code, start).getId();
+        seed(code + "-other", start);
+        mvc.perform(put("/api/events/{id}", id).with(user("admin").roles("ADMIN"))
+                        .contentType("application/json").content(body.replace("City Hall", "Park")))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.venue").value("Park"));
+        mvc.perform(put("/api/events/{id}", id).with(user("admin").roles("ADMIN"))
+                        .contentType("application/json").content(body.replace(code, code + "-other")))
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.detail").value("Event code already exists"));
+        assertThat(events.findById(id).orElseThrow().getVenue()).isEqualTo("Park");
+    }
+
+    @Test
+    void addsPositiveWholeSeatsAndRejectsOverflow() throws Exception {
+        Long id = seed(code, start).getId();
+        String url = "/api/events/" + id + "/add-seats";
+        mvc.perform(post(url).with(user("admin").roles("ADMIN"))
+                        .contentType("application/json").content("{\"seats\":50}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.availableSeats").value(60));
+        for (String seats : new String[]{"0", "-2", "1.5", "null", "2147483647"}) {
+            mvc.perform(post(url).with(user("admin").roles("ADMIN"))
+                            .contentType("application/json").content("{\"seats\":" + seats + "}"))
+                    .andExpect(status().isBadRequest());
+        }
+        assertThat(events.findById(id).orElseThrow().getAvailableSeats()).isEqualTo(60);
+    }
+
+    @Test
+    void deletesUnbookedEventAndReportsMissingIds() throws Exception {
+        Long id = seed(code, start).getId();
+        String url = "/api/events/" + id;
+        mvc.perform(delete(url).with(user("admin").roles("ADMIN"))).andExpect(status().isNoContent());
+        assertThat(events.existsById(id)).isFalse();
+        mvc.perform(delete(url).with(user("admin").roles("ADMIN"))).andExpect(status().isNotFound());
+        mvc.perform(put(url).with(user("admin").roles("ADMIN")).contentType("application/json").content(body))
+                .andExpect(status().isNotFound());
+        mvc.perform(post(url + "/add-seats").with(user("admin").roles("ADMIN"))
+                        .contentType("application/json").content("{\"seats\":1}"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void preservesBookingHistoryOnDelete(@Autowired EntityManager em) throws Exception {
+        Event event = seed(code, start);
+        User owner = new User("Sam", code + "@example.com", "test-hash");
+        em.persist(owner);
+        em.persist(new Booking(owner, event, 1));
+        em.flush();
+        mvc.perform(delete("/api/events/{id}", event.getId()).with(user("admin").roles("ADMIN")))
+                .andExpect(status().isConflict());
+        assertThat(events.existsById(event.getId())).isTrue();
     }
 }
