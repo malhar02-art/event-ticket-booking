@@ -1,5 +1,7 @@
 package com.incubyte.eventbooking.integration;
 
+import com.incubyte.eventbooking.service.EventService;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,6 +22,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestcontainersConfiguration.class)
 class ApiErrorIntegrationTests {
     private MockMvc mvc;
+    @MockitoBean EventService events;
+
+    @Test
+    void hidesUnexpectedFailureDetails() throws Exception {
+        org.mockito.Mockito.when(events.upcoming(org.mockito.ArgumentMatchers.any()))
+                .thenThrow(new IllegalStateException("internal diagnostic"));
+        mvc.perform(get("/api/events").with(user("sam")))
+                .andExpect(status().isInternalServerError())
+                .andExpect(jsonPath("$.status").value(500))
+                .andExpect(content().string(not(containsString("internal diagnostic"))));
+    }
 
     @BeforeEach
     void setup(@Autowired WebApplicationContext context) {
