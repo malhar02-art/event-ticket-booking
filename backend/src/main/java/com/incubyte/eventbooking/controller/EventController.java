@@ -1,23 +1,23 @@
 package com.incubyte.eventbooking.controller;
 
 import com.incubyte.eventbooking.config.ApiErrors;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-import static org.springframework.http.HttpStatus.*;
-
 import com.incubyte.eventbooking.dto.request.AddSeatsRequest;
 import com.incubyte.eventbooking.dto.request.EventRequest;
 import com.incubyte.eventbooking.dto.request.EventSearch;
 import com.incubyte.eventbooking.dto.response.EventResponse;
 import com.incubyte.eventbooking.service.EventService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+
+import static org.springframework.http.HttpStatus.*;
 
 @Tag(name = "Event")
 @RestController
@@ -40,7 +40,7 @@ public class EventController {
     @SecurityRequirement(name = "bearerAuth")
     @ApiErrors({BAD_REQUEST, UNAUTHORIZED})
     @GetMapping({"", "/search"})
-    public List<EventResponse> upcoming(@org.springdoc.core.annotations.ParameterObject @ModelAttribute EventSearch filters) {
+    public List<EventResponse> upcoming(@ParameterObject @ModelAttribute EventSearch filters) {
         return service.upcoming(filters);
     }
 

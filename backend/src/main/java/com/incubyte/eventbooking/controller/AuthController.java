@@ -1,21 +1,20 @@
 package com.incubyte.eventbooking.controller;
 
 import com.incubyte.eventbooking.config.ApiErrors;
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.security.SecurityRequirement;
-import io.swagger.v3.oas.annotations.tags.Tag;
-
-import static org.springframework.http.HttpStatus.*;
-
 import com.incubyte.eventbooking.dto.request.LoginRequest;
 import com.incubyte.eventbooking.dto.request.RegisterRequest;
 import com.incubyte.eventbooking.dto.response.AuthResponse;
-import com.incubyte.eventbooking.service.AuthService;
-import jakarta.validation.Valid;
 import com.incubyte.eventbooking.dto.response.LoginResponse;
+import com.incubyte.eventbooking.service.AuthService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import static org.springframework.http.HttpStatus.*;
 
 @Tag(name = "Auth")
 @RestController
