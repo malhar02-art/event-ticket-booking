@@ -44,3 +44,65 @@ it('shows login errors without starting a session', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Invalid credentials')
   expect(sessionStorage.getItem('token')).toBeNull()
 })
+
+const event = { id: 7, eventCode: 'JAZZ', name: 'Jazz Night', venue: 'City Hall', category: 'Music',
+  startsAt: '2099-09-02T15:30:00', ticketPrice: 250, availableSeats: 3 }
+
+function signedIn(routes = {}) {
+  sessionStorage.setItem('token', 'jwt')
+  const calls = server({ 'GET /api/events': [event], ...routes })
+  render(<App />)
+  return calls
+}
+
+it('searches using every supported filter and clears filters', async () => {
+  const key = 'GET /api/events/search?name=Jazz&venue=Hall&category=Music&from=2099-01-01&to=2099-12-31&minPrice=10&maxPrice=200'
+  const calls = signedIn({ [key]: [] })
+  await screen.findByText('Jazz Night')
+  expect(screen.queryByRole('button', { name: 'Manage events' })).toBeNull()
+  await fill('Search events', 'Jazz')
+  await click('Filters')
+  for (const [label, value] of Object.entries({ Venue:'Hall', Category:'Music', From:'2099-01-01', To:'2099-12-31', 'Min price':'10', 'Max price':'200' })) {
+    await fill(label, value)
+  }
+  await click('Search')
+  await screen.findByText('No matching events')
+  expect(calls.at(-1).key).toBe(key)
+  await click('Clear filters')
+  await screen.findByText('Jazz Night')
+})
+
+it('disables booking for sold out and started events', async () => {
+  signedIn({ 'GET /api/events': [{ ...event, availableSeats: 0 }, { ...event, id: 8, startsAt: '2001-01-01T10:00:00' }] })
+  expect(await screen.findByRole('button', { name: 'Sold out' })).toBeDisabled()
+  expect(screen.getByRole('button', { name: 'Started' })).toBeDisabled()
+})
+
+it('books with a quantity and calculated total then cancels a personal booking', async () => {
+  const booking = { id: 3, eventId: 7, eventName: event.name, tickets: 2, totalPrice: 500, startsAt: event.startsAt, status: 'CONFIRMED' }
+  const calls = signedIn({ 'POST /api/events/7/book': booking, 'GET /api/bookings/me': [booking],
+    'POST /api/bookings/3/cancel': { ...booking, status: 'CANCELLED' } })
+  await click('Book')
+  await click('Increase tickets')
+  expect(screen.getByRole('dialog')).toHaveTextContent('₹500')
+  await click('Confirm booking')
+  await screen.findByText('Booking confirmed')
+  expect(JSON.parse(calls.find(c => c.key.endsWith('/book')).body)).toEqual({ tickets: 2 })
+  await click('My bookings')
+  await click('Cancel booking')
+  await click('Confirm cancellation')
+  await screen.findByText('Cancelled')
+  expect(screen.queryByText('Cancel booking')).toBeNull()
+})
+
+it('hides cancellation for past bookings and signs out on expired sessions', async () => {
+  signedIn({ 'GET /api/bookings/me': [{ id: 4, eventName: 'Past gig', startsAt: '2001-01-01T00:00:00', status: 'CONFIRMED', totalPrice: 50, tickets: 1 }],
+    'GET /api/events/search?name=Expired': { statusCode: 401 } })
+  await click('My bookings')
+  await screen.findByText('Past gig')
+  expect(screen.queryByText('Cancel booking')).toBeNull()
+  await click('Events')
+  await fill('Search events', 'Expired')
+  await click('Search')
+  await screen.findByText(/session expired/i)
+})
