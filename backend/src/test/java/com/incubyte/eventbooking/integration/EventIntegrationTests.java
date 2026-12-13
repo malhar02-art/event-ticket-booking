@@ -17,6 +17,7 @@ import java.time.LocalDateTime;
 import java.time.ZoneOffset;
 import java.util.UUID;
 
+import static org.hamcrest.Matchers.*;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -76,5 +77,43 @@ class EventIntegrationTests {
                     .andExpect(status().isBadRequest());
         }
         assertThat(events.existsByEventCode(code)).isFalse();
+    }
+
+    @Test
+    void listsUpcomingEventsInStartOrderIncludingSoldOutEvents() throws Exception {
+        seed(code + "-past", start.minusDays(10));
+        seed(code + "-later", start.plusDays(1));
+        events.saveAndFlush(new Event(code, "Free", "Hall", "Music", start, BigDecimal.ZERO, 0));
+        mvc.perform(get("/api/events")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/events").with(user("sam"))).andExpect(status().isOk())
+                .andExpect(jsonPath("$[*].eventCode", not(hasItem(code + "-past"))))
+                .andExpect(jsonPath("$[?(@.eventCode =~ /^" + code + ".*/)].eventCode",
+                        contains(code, code + "-later")));
+    }
+
+    @Test
+    void combinesTextDateAndPriceFiltersWithInclusiveBounds() throws Exception {
+        seed(code, start);
+        String day = start.toLocalDate().toString();
+        mvc.perform(get("/api/events/search").with(user("sam"))
+                        .param("name", "jAz").param("venue", "HALL").param("category", "music")
+                        .param("from", day).param("to", day).param("minPrice", "12.50").param("maxPrice", "12.50"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[*].eventCode", hasItem(code)));
+        for (String[] filter : new String[][]{
+                {"name", "rock"}, {"venue", "garden"}, {"category", "sports"},
+                {"from", start.plusDays(1).toLocalDate().toString()},
+                {"to", start.minusDays(1).toLocalDate().toString()},
+                {"minPrice", "13"}, {"maxPrice", "12"}, {"name", "%"}}) {
+            mvc.perform(get("/api/events/search").with(user("sam")).param(filter[0], filter[1]))
+                    .andExpect(status().isOk()).andExpect(jsonPath("$[*].eventCode", not(hasItem(code))));
+        }
+    }
+
+    @Test
+    void rejectsInvalidRanges() throws Exception {
+        mvc.perform(get("/api/events/search").with(user("sam")).param("minPrice", "20").param("maxPrice", "10"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/api/events/search").with(user("sam")).param("from", "2030-02-01").param("to", "2030-01-01"))
+                .andExpect(status().isBadRequest());
     }
 }
