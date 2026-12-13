@@ -5,6 +5,7 @@ import {
   EyeOff,
   LockKeyhole,
   Mail,
+  ShieldCheck,
   Ticket,
   User,
 } from 'lucide-react'
@@ -23,6 +24,8 @@ export function Brand() {
 }
 
 function Auth({ onLogin, message }) {
+  const [portal, setPortal] = useState('USER')
+  const admin = portal === 'ADMIN'
   const [register, setRegister] = useState(false)
   const [show, setShow] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -39,8 +42,8 @@ function Auth({ onLogin, message }) {
         await api('/auth/register', 'POST', { name, email, password })
         setRegister(false)
       }
-      const { token } = await api('/auth/login', 'POST', { email, password })
-      await onLogin(token)
+      const { token } = await api('/auth/login', 'POST', { email, password, portal })
+      await onLogin(token, portal)
     } catch (err) {
       setError(err.message)
     } finally {
@@ -64,13 +67,26 @@ function Auth({ onLogin, message }) {
         </div>
       </aside>
       <section className="auth-side">
-        <form onSubmit={submit} className="auth-form">
-          <h1>{register ? 'Create your account' : 'Welcome back'}</h1>
+        <form key={portal} onSubmit={submit} className="auth-form">
+          <h1>{register ? 'Create your account' : admin ? 'Admin sign-in' : 'Welcome back'}</h1>
           <p className="muted">
             {register
               ? 'Get started with Encore.'
+              : admin ? 'Manage events, prices and available seats.'
               : 'Sign in to find your next live experience.'}
           </p>
+          {!register && (
+            <div role="group" aria-label="Sign-in type" className="grid grid-cols-2 gap-1 rounded-xl bg-violet-50 p-1">
+              {['USER', 'ADMIN'].map(role => (
+                <button type="button" key={role} aria-pressed={portal === role}
+                  disabled={busy}
+                  className="flex items-center justify-center gap-2 rounded-lg py-2.5 text-sm font-bold text-slate-600 aria-pressed:bg-white aria-pressed:text-violet-700 aria-pressed:shadow-sm"
+                  onClick={() => { setPortal(role); setError(''); setShow(false) }}>
+                  {role === 'ADMIN' ? <><ShieldCheck size={17}/>Admin</> : <><User size={17}/>User</>}
+                </button>
+              ))}
+            </div>
+          )}
           {register && (
             <label>
               Full name
@@ -125,10 +141,10 @@ function Auth({ onLogin, message }) {
           </div>
           {error && <p role="alert">{error}</p>}
           <button className="primary" disabled={busy}>
-            {busy ? 'Please wait…' : register ? 'Create account' : 'Sign in'}{' '}
+            {busy ? 'Please wait…' : register ? 'Create account' : admin ? 'Sign in as admin' : 'Sign in'}{' '}
             <ArrowRight size={19} />
           </button>
-          <p className="text-center muted">
+          {admin ? <p className="text-center muted">Use an account with administrator access.</p> : <p className="text-center muted">
             {register ? 'Already a member?' : 'New to Encore?'}{' '}
             <button
               type="button"
@@ -141,7 +157,7 @@ function Auth({ onLogin, message }) {
             >
               {register ? 'Sign in' : 'Create account'}
             </button>
-          </p>
+          </p>}
         </form>
       </section>
     </main>
@@ -157,10 +173,14 @@ export default function App() {
     setUser(null)
     setMessage(reason)
   }
-  async function login(token) {
+  async function login(token, portal) {
     sessionStorage.setItem('token', token)
     try {
-      setUser(await api('/auth/me'))
+      const profile = await api('/auth/me')
+      if (portal && profile.role !== portal) {
+        throw Error(profile.role === 'USER' ? 'Use User sign-in for this account.' : 'Use Admin sign-in for this account.')
+      }
+      setUser(profile)
     } catch (err) {
       logout(err.message)
       throw err

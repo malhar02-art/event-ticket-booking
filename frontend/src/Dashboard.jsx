@@ -141,9 +141,9 @@ function EventCard({ event, book }) {
             <strong>{money(event.ticketPrice)}</strong>
             <small>{event.availableSeats} seats left</small>
           </div>
-          <button className="primary" disabled={!!unavailable} onClick={book}>
+          {book && <button className="primary" disabled={!!unavailable} onClick={book}>
             {unavailable || 'Book'}
-          </button>
+          </button>}
         </div>
       </div>
     </article>
@@ -246,7 +246,8 @@ function Purchase({ event, close, finish }) {
 }
 
 export default function Dashboard({ user, logout, brand }) {
-  const [page, setPage] = useState('Events')
+  const admin = user.role === 'ADMIN'
+  const [page, setPage] = useState(admin ? 'Manage events' : 'Events')
   const [query, setQuery] = useState('')
   const [rows, setRows] = useState(null)
   const [error, setError] = useState('')
@@ -254,9 +255,8 @@ export default function Dashboard({ user, logout, brand }) {
   const [selected, select] = useState(null)
   const [refresh, reload] = useState(0)
   const [now, tick] = useState(Date.now)
-  const manage = page === 'Manage events' && user.role === 'ADMIN'
-  const pages = ['Events', 'My bookings']
-  if (user.role === 'ADMIN') pages.push('Manage events')
+  const manage = page === 'Manage events' && admin
+  const pages = ['Events', admin ? 'Manage events' : 'My bookings']
   const history = page === 'My bookings'
   useEffect(() => {
     // Recheck availability at the next start time without polling the API.
@@ -307,7 +307,8 @@ export default function Dashboard({ user, logout, brand }) {
                 key={name}
                 aria-current={page === name ? 'page' : undefined}
                 onClick={() => {
-                  if (name !== page) {
+                  if (name === page) reload(n => n + 1)
+                  else {
                     setPage(name)
                     setQuery('')
                     setNotice('')
@@ -409,7 +410,7 @@ export default function Dashboard({ user, logout, brand }) {
                   cancel={() => select(row)}
                 />
               ) : (
-                <EventCard key={row.id} event={row} book={() => select(row)} />
+                <EventCard key={row.id} event={row} book={admin ? null : () => select(row)} />
               ),
             )}
           </div>
