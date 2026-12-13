@@ -241,3 +241,34 @@ it('confirms successful deletion', async () => {
   await click('Delete event')
   await screen.findByText('Event deleted')
 })
+
+it('opens the admin workspace only after admin sign-in', async () => {
+  const calls = server({
+    'POST /api/auth/login': { token: 'jwt' },
+    'GET /api/auth/me': { ...user, role: 'ADMIN' },
+    'GET /api/events': [event],
+  })
+  render(<App />)
+  await click('Admin')
+  expect(screen.queryByText('Create account')).toBeNull()
+  await fill('Email address', user.email)
+  await fill('Password', 'test-only-123')
+  await click('Sign in as admin')
+  await screen.findByText('New event')
+  expect(JSON.parse(calls[0].body).portal).toBe('ADMIN')
+  expect(screen.queryByText('My bookings')).toBeNull()
+  await click('Events')
+  await screen.findByText('Jazz Night')
+  expect(screen.queryByText('Book')).toBeNull()
+})
+
+it('refuses a user session on the admin sign-in screen', async () => {
+  server({ 'POST /api/auth/login': { token: 'jwt' } })
+  render(<App />)
+  await click('Admin')
+  await fill('Email address', user.email)
+  await fill('Password', 'test-only-123')
+  await click('Sign in as admin')
+  expect(await screen.findByRole('alert')).toHaveTextContent(/user sign-in/i)
+  expect(sessionStorage.getItem('token')).toBeNull()
+})
