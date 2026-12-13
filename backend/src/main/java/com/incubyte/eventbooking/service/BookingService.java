@@ -1,6 +1,5 @@
 package com.incubyte.eventbooking.service;
 
-import java.util.List;
 import com.incubyte.eventbooking.dto.response.BookingResponse;
 import com.incubyte.eventbooking.entity.Booking;
 import com.incubyte.eventbooking.entity.Event;
@@ -18,6 +17,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.time.ZoneOffset;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -55,11 +55,15 @@ public class BookingService {
     }
 
     public BookingResponse cancel(String email, Long bookingId) {
-        Booking booking = bookings.findForUpdateByIdAndUserId(bookingId, owner(email).getId())
-                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+        Booking booking = lockOwnedBooking(bookingId, owner(email).getId());
         Event event = lockUpcomingEvent(booking.getEvent().getId());
         booking.cancel();
         event.addSeats(booking.getTickets());
         return BookingMapper.response(booking);
+    }
+
+    private Booking lockOwnedBooking(Long bookingId, Long ownerId) {
+        return bookings.findForUpdateByIdAndUserId(bookingId, ownerId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
     }
 }

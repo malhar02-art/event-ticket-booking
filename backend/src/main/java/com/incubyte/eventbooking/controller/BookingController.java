@@ -1,6 +1,5 @@
 package com.incubyte.eventbooking.controller;
 
-import java.util.List;
 import com.incubyte.eventbooking.dto.request.BookingRequest;
 import com.incubyte.eventbooking.dto.response.BookingResponse;
 import com.incubyte.eventbooking.service.BookingService;
@@ -10,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.security.Principal;
+import java.util.List;
 
 @RestController
 @RequestMapping("/api")
