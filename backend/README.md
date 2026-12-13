@@ -23,6 +23,33 @@ Run the full suite with `.\mvnw.cmd test` and Docker running. The default integr
 
 Flyway applies pending migrations on startup, including during the local connection test. Use MySQL 8.0.16 or later for enforced CHECK constraints. Store event and booking times in UTC. Add new versioned migrations for schema changes once V1 has run.
 
+## Interactive API documentation
+
+1. Start the backend and open [Swagger UI](http://localhost:8080/swagger-ui.html).
+2. Under Auth, use **Try it out** and **Execute** on registration and login. Use the same email and password for both.
+3. Copy the login response's `token` value. Click **Authorize** and paste the token without a Bearer prefix.
+4. Execute `GET /api/auth/me` to confirm the account. Admin operations require an account with the ADMIN role. Requests made in Swagger modify the configured database.
+
+The UI and [OpenAPI JSON](http://localhost:8080/v3/api-docs) are public. To disable documentation in a deployment, set `springdoc.api-docs.enabled=false` and `springdoc.swagger-ui.enabled=false`.
+
+## Error responses
+
+The API returns `application/problem+json` for request errors. Use the HTTP status and the optional field-level `errors` map when displaying validation failures. For example, an empty registration request returns HTTP 400.
+
+```json
+{
+  "status": 400,
+  "title": "Bad Request",
+  "detail": "Correct the invalid fields and try again.",
+  "instance": "/api/auth/register",
+  "errors": {
+    "email": "must not be blank",
+    "name": "must not be blank",
+    "password": "must not be blank"
+  }
+}
+```
+
 ## Authentication
 
 Send JSON with `Content-Type: application/json`.
