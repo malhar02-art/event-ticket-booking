@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { CalendarDays, CheckCircle, Compass, LogOut, MapPin, Minus, Plus, Search, SlidersHorizontal, Ticket, X } from 'lucide-react'
+import Admin from './Admin'
 import { api } from './api'
 import { artwork, money, Modal, started, time, when } from './shared'
 
@@ -98,6 +99,9 @@ export default function Dashboard({ user, logout, brand }) {
   const [selected, select] = useState(null)
   const [refresh, reload] = useState(0)
   const [, tick] = useState(0)
+  const manage = page === 'Manage events' && user.role === 'ADMIN'
+  const pages = ['Events', 'My bookings']
+  if (user.role === 'ADMIN') pages.push('Manage events')
   const history = page === 'My bookings'
   useEffect(() => {
     const timer = setInterval(() => tick(t => t + 1), 1000)
@@ -126,22 +130,22 @@ export default function Dashboard({ user, logout, brand }) {
   return <>
     <header><div className="wrap topbar">
       {brand}
-      <nav>{['Events', 'My bookings'].map((name, i) =>
+      <nav>{pages.map((name, i) =>
         <button key={name} aria-current={page === name ? 'page' : undefined} onClick={() => {
           if (name !== page) { setPage(name); setQuery(''); setNotice(''); setRows(null) }
-        }}>{i ? <Ticket/> : <Compass/>}{name}</button>)}</nav>
+        }}>{i === 1 ? <Ticket/> : i === 0 ? <Compass/> : null}{name}</button>)}</nav>
       <div className="flex gap-3 items-center"><span className="avatar" title={user.email}>{user.email[0].toUpperCase()}</span>
         <button aria-label="Sign out" title="Sign out" onClick={logout}><LogOut size={19}/></button></div>
     </div></header>
     <main className="wrap pb-14">
-      {history ? <h1 className="page-title">My bookings</h1> : <>
+      {manage ? <h1 className="page-title">Manage events</h1> : history ? <h1 className="page-title">My bookings</h1> : <>
         <div className="banner"><p className="eyebrow"><span className="pulse"/> FIND YOUR NEXT EXPERIENCE</p><h1>Discover events</h1></div>
         <SearchForm query={query} search={value => { setQuery(value); setNotice(''); reload(n => n + 1) }}/>
         <h2 className="section-title">{query ? 'Search results' : 'Upcoming events'} {rows && <span>{rows.length}</span>}</h2>
       </>}
       {notice && <div role="status" className="notice"><CheckCircle size={19}/>{notice}<button className="ml-auto" aria-label="Dismiss" onClick={() => setNotice('')}><X size={18}/></button></div>}
       {error ? <div role="alert">{error} <button className="link" onClick={() => reload(n => n + 1)}>Retry</button></div>
-        : !rows ? <p>Loading…</p> : !rows.length ?
+        : !rows ? <p>Loading…</p> : manage ? <Admin rows={rows} finish={finish}/> : !rows.length ?
           <div className="empty"><Ticket/><h3>{history ? 'No bookings yet' : query ? 'No matching events' : 'No upcoming events'}</h3>
             <p className="muted">{history ? 'Your tickets will appear here after you book.' : query ? 'Try a different name or date range.' : 'Check back soon for new shows.'}</p></div>
           : <div className="cards">{rows.map(row => history
