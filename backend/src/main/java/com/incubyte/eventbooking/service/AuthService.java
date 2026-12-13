@@ -1,9 +1,15 @@
 package com.incubyte.eventbooking.service;
 
+import com.incubyte.eventbooking.dto.request.LoginRequest;
 import com.incubyte.eventbooking.dto.request.RegisterRequest;
+import java.util.Map;
 import com.incubyte.eventbooking.dto.response.AuthResponse;
 import com.incubyte.eventbooking.entity.User;
 import com.incubyte.eventbooking.repository.UserRepository;
+import com.incubyte.eventbooking.security.JwtService;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.AuthenticationException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -19,6 +25,28 @@ import java.util.Locale;
 public class AuthService {
     private final UserRepository users;
     private final PasswordEncoder passwords;
+
+    private final DaoAuthenticationProvider provider;
+    private final JwtService jwt;
+
+    public Map<String, String> login(LoginRequest request) {
+        if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED);
+        }
+        try {
+            var credentials = UsernamePasswordAuthenticationToken.unauthenticated(request.email(), request.password());
+            var authenticated = provider.authenticate(credentials);
+            return Map.of("token", jwt.issue(authenticated.getName()));
+        } catch (AuthenticationException invalid) {
+            throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Invalid credentials");
+        }
+    }
+
+    public AuthResponse profile(String email) {
+        User user = users.findByEmail(email)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        return new AuthResponse(user.getEmail(), user.getRole());
+    }
 
     public AuthResponse register(RegisterRequest request) {
         if (request.password().getBytes(StandardCharsets.UTF_8).length > 72) {
