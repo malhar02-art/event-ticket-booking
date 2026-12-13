@@ -1,15 +1,16 @@
 package com.incubyte.eventbooking.controller;
 
 import com.incubyte.eventbooking.dto.request.AddSeatsRequest;
-import com.incubyte.eventbooking.dto.request.EventSearch;
-import java.util.List;
 import com.incubyte.eventbooking.dto.request.EventRequest;
+import com.incubyte.eventbooking.dto.request.EventSearch;
 import com.incubyte.eventbooking.dto.response.EventResponse;
 import com.incubyte.eventbooking.service.EventService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/events")
