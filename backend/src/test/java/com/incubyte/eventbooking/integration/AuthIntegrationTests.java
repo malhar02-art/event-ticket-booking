@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.WebApplicationContext;
 
 import java.util.UUID;
+import tools.jackson.databind.json.JsonMapper;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -52,5 +53,29 @@ class AuthIntegrationTests {
     void rejectsInvalidRegistration() throws Exception {
         mvc.perform(post("/api/auth/register").contentType("application/json").content("{}"))
                 .andExpect(status().isBadRequest());
+    }
+
+    private String login() throws Exception {
+        String body = mvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content(registration))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.token").isString())
+                .andReturn().getResponse().getContentAsString();
+        return JsonMapper.builder().build().readTree(body).get("token").asString();
+    }
+
+    @Test
+    void loginIssuesABearerTokenAndRejectsBadCredentials() throws Exception {
+        mvc.perform(post("/api/auth/register").contentType("application/json").content(registration))
+                .andExpect(status().isCreated());
+        String token = login();
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.email").value(email))
+                .andExpect(jsonPath("$.role").value("USER"));
+        mvc.perform(get("/api/auth/me").header("Authorization", "Bearer invalid." + token))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/auth/login").contentType("application/json")
+                        .content(registration.replace("test-pass-123", "wrong-password")))
+                .andExpect(status().isUnauthorized());
     }
 }
