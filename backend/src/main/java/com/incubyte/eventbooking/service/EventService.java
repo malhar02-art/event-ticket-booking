@@ -1,5 +1,9 @@
 package com.incubyte.eventbooking.service;
 
+import com.incubyte.eventbooking.dto.request.EventSearch;
+import com.incubyte.eventbooking.specification.EventSpecification;
+import org.springframework.data.domain.Sort;
+import java.util.List;
 import com.incubyte.eventbooking.dto.request.EventRequest;
 import com.incubyte.eventbooking.dto.response.EventResponse;
 import com.incubyte.eventbooking.entity.Event;
@@ -37,5 +41,11 @@ public class EventService {
             }
             throw conflict;
         }
+    }
+
+    @Transactional(readOnly = true)
+    public List<EventResponse> upcoming(EventSearch filters) {
+        return events.findAll(EventSpecification.upcoming(filters), Sort.by("startsAt", "id"))
+                .stream().map(EventMapper::response).toList();
     }
 }

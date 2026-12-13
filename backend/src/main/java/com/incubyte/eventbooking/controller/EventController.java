@@ -1,5 +1,7 @@
 package com.incubyte.eventbooking.controller;
 
+import com.incubyte.eventbooking.dto.request.EventSearch;
+import java.util.List;
 import com.incubyte.eventbooking.dto.request.EventRequest;
 import com.incubyte.eventbooking.dto.response.EventResponse;
 import com.incubyte.eventbooking.service.EventService;
@@ -18,5 +20,10 @@ public class EventController {
     @ResponseStatus(HttpStatus.CREATED)
     public EventResponse create(@Valid @RequestBody EventRequest request) {
         return service.create(request);
+    }
+
+    @GetMapping({"", "/search"})
+    public List<EventResponse> upcoming(@ModelAttribute EventSearch filters) {
+        return service.upcoming(filters);
     }
 }
