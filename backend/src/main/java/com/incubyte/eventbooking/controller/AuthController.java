@@ -2,10 +2,10 @@ package com.incubyte.eventbooking.controller;
 
 import com.incubyte.eventbooking.dto.request.LoginRequest;
 import com.incubyte.eventbooking.dto.request.RegisterRequest;
-import java.util.Map;
 import com.incubyte.eventbooking.dto.response.AuthResponse;
 import com.incubyte.eventbooking.service.AuthService;
 import jakarta.validation.Valid;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;

@@ -1,15 +1,13 @@
 package com.incubyte.eventbooking.config;
 
+import com.incubyte.eventbooking.security.AccountJwtConverter;
 import org.springframework.context.annotation.Bean;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.core.userdetails.UserDetailsService;
-import org.springframework.http.HttpMethod;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
-import org.springframework.security.oauth2.server.resource.InvalidBearerTokenException;
-import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
@@ -29,7 +27,7 @@ public class SecurityConfig {
     }
 
     @Bean
-    SecurityFilterChain api(HttpSecurity http, UserDetailsService users) throws Exception {
+    SecurityFilterChain api(HttpSecurity http, AccountJwtConverter accounts) throws Exception {
         return http.csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
@@ -39,15 +37,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/events/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/events/**").hasRole("ADMIN")
                         .anyRequest().authenticated())
-                .oauth2ResourceServer(server -> server.jwt(jwt ->
-                        jwt.jwtAuthenticationConverter(token -> {
-                            try {
-                                var user = users.loadUserByUsername(token.getSubject());
-                                return new JwtAuthenticationToken(token, user.getAuthorities(), user.getUsername());
-                            } catch (UsernameNotFoundException missing) {
-                                throw new InvalidBearerTokenException("Account unavailable");
-                            }
-                        })))
+                .oauth2ResourceServer(server -> server.jwt(jwt -> jwt.jwtAuthenticationConverter(accounts)))
                 .build();
     }
 }

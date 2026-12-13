@@ -2,23 +2,22 @@ package com.incubyte.eventbooking.service;
 
 import com.incubyte.eventbooking.dto.request.LoginRequest;
 import com.incubyte.eventbooking.dto.request.RegisterRequest;
-import java.util.Map;
 import com.incubyte.eventbooking.dto.response.AuthResponse;
 import com.incubyte.eventbooking.entity.User;
 import com.incubyte.eventbooking.repository.UserRepository;
 import com.incubyte.eventbooking.security.JwtService;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.core.AuthenticationException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
+import java.util.Map;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
+import org.springframework.security.core.AuthenticationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
-
-import java.nio.charset.StandardCharsets;
-import java.util.Locale;
 
 @Service
 @RequiredArgsConstructor
