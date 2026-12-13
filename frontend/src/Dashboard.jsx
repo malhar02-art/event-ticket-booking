@@ -259,6 +259,13 @@ export default function Dashboard({ user, logout, brand }) {
   const pages = ['Events', admin ? 'Manage events' : 'My bookings']
   const history = page === 'My bookings'
   useEffect(() => {
+    if (page !== 'Events' || selected) return
+    const refreshEvents = () => reload((n) => n + 1)
+    window.addEventListener('focus', refreshEvents)
+    return () => window.removeEventListener('focus', refreshEvents)
+  }, [page, selected])
+
+  useEffect(() => {
     // Recheck availability at the next start time without polling the API.
     const upcoming = rows
       ?.map((row) => time(row.startsAt).getTime())
