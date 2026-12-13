@@ -1,5 +1,6 @@
 package com.incubyte.eventbooking.controller;
 
+import java.util.List;
 import com.incubyte.eventbooking.dto.request.BookingRequest;
 import com.incubyte.eventbooking.dto.response.BookingResponse;
 import com.incubyte.eventbooking.service.BookingService;
@@ -21,5 +22,15 @@ public class BookingController {
     public BookingResponse book(@PathVariable Long id, @Valid @RequestBody BookingRequest request,
                                 Principal principal) {
         return service.book(principal.getName(), id, request.tickets());
+    }
+
+    @GetMapping("/bookings/me")
+    public List<BookingResponse> history(Principal principal) {
+        return service.history(principal.getName());
+    }
+
+    @PostMapping("/bookings/{id}/cancel")
+    public BookingResponse cancel(@PathVariable Long id, Principal principal) {
+        return service.cancel(principal.getName(), id);
     }
 }

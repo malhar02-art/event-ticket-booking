@@ -1,5 +1,6 @@
 package com.incubyte.eventbooking.entity;
 
+import com.incubyte.eventbooking.exception.InvalidBookingException;
 import com.incubyte.eventbooking.enums.BookingStatus;
 import jakarta.persistence.*;
 import lombok.AccessLevel;
@@ -46,5 +47,12 @@ public class Booking {
         this.tickets = tickets;
         this.totalPrice = event.getTicketPrice().multiply(BigDecimal.valueOf(tickets));
         this.bookedAt = LocalDateTime.now(ZoneOffset.UTC);
+    }
+
+    public void cancel() {
+        if (status == BookingStatus.CANCELLED) {
+            throw new InvalidBookingException("Booking already cancelled");
+        }
+        status = BookingStatus.CANCELLED;
     }
 }

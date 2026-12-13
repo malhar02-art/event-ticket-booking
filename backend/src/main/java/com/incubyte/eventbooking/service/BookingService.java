@@ -1,5 +1,6 @@
 package com.incubyte.eventbooking.service;
 
+import java.util.List;
 import com.incubyte.eventbooking.dto.response.BookingResponse;
 import com.incubyte.eventbooking.entity.Booking;
 import com.incubyte.eventbooking.entity.Event;
@@ -45,5 +46,20 @@ public class BookingService {
     private User owner(String email) {
         return users.findByEmail(email)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+    }
+
+    @Transactional(readOnly = true)
+    public List<BookingResponse> history(String email) {
+        return bookings.findByUserIdOrderByBookedAtDescIdDesc(owner(email).getId())
+                .stream().map(BookingMapper::response).toList();
+    }
+
+    public BookingResponse cancel(String email, Long bookingId) {
+        Booking booking = bookings.findForUpdateByIdAndUserId(bookingId, owner(email).getId())
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Booking not found"));
+        Event event = lockUpcomingEvent(booking.getEvent().getId());
+        booking.cancel();
+        event.addSeats(booking.getTickets());
+        return BookingMapper.response(booking);
     }
 }
