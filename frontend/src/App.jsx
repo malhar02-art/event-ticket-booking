@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
-import { ArrowRight, Eye, EyeOff, LockKeyhole, LogOut, Mail, Ticket, User } from 'lucide-react'
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Ticket, User } from 'lucide-react'
+import Dashboard from './Dashboard'
 import { api } from './api'
 
 export function Brand() {
@@ -78,5 +79,5 @@ export default function App() {
   }, [])
   if (loading) return <p className="p-10">Loading Encore…</p>
   if (!user) return <Auth onLogin={login} message={message}/>
-  return <main><Brand/><h1>Discover events</h1><button onClick={() => logout()}><LogOut/>Sign out</button></main>
+  return <Dashboard user={user} logout={() => logout()} brand={<Brand/>}/>
 }
